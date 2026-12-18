@@ -157,6 +157,17 @@ caught by hand and cards that arrive from the daily feed look identical. Point
 `deck` and `model` at your own if yours differ; a note type with different
 fields needs `build_fields` in `anki.py` adjusted to match.
 
+**Don't have it?** [`notetype/`](notetype/) holds the whole thing — fields,
+card template and stylesheet — with a script that installs it:
+
+**沒有這個筆記類型？** [`notetype/`](notetype/) 裡有完整的一份 —— 欄位、卡片
+樣板、樣式表，還有一支幫你裝好的程式：
+
+```
+cd notetype
+python install_notetype.py
+```
+
 這就是旁邊那支每日單字匯入程式用的版型，所以手動抓的字和每天自動進來的字，卡片
 長得一模一樣。你的牌組不一樣就改 `deck` 和 `model`；欄位不一樣的筆記類型要改
 `anki.py` 裡的 `build_fields`。
