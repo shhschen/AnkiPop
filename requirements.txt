@@ -1,0 +1,5 @@
+# No third-party dependencies.
+#
+# AnkiPop uses only the Python standard library plus ctypes bindings to
+# Windows' own DLLs (user32, kernel32, winmm). Python 3.9+ on Windows is
+# the whole requirement; tkinter ships with the python.org installer.

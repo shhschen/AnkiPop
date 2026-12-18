@@ -1,0 +1,6 @@
+# 統一用 LF，免得在 Windows 上 clone 下來變 CRLF，
+# 之後在別的平台看 diff 整個檔案都在變。
+* text=auto eol=lf
+*.png binary
+*.otf binary
+*.mp3 binary

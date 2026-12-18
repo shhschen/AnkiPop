@@ -1,0 +1,21 @@
+{
+  "mw_api_key": "",
+  "mw_references": ["collegiate"],
+  "allow_scrape": true,
+
+  "anki_connect": "http://127.0.0.1:8765",
+  "deck": "Advanced Vocabulary",
+  "model": "MW_Word_of_the_day",
+  "tags": ["en", "mw-lookup"],
+  "download_audio": true,
+
+  "settle": 0.12,
+  "copy_timeout": 0.45,
+  "max_words": 3,
+  "restore_clipboard": true,
+  "listen_on_start": true,
+
+  "always_on_top": true,
+  "popup_width": 480,
+  "popup_height": 480
+}
