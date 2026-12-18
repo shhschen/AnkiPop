@@ -45,6 +45,9 @@ DEFAULTS = {
     "listen_on_start": True,
 
     # --- window ----------------------------------------------------------
+    # 介面縮放。A- / A+ 按鈕和 Ctrl+加號 / Ctrl+減號 / Ctrl+0 都會改這個值，
+    # 改完自動存回來，所以下次開啟就是你上次調好的大小。
+    "ui_scale": 1.0,
     "always_on_top": True,
     "popup_width": 480,
     "popup_height": 480,

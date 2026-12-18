@@ -29,6 +29,19 @@ If you would rather type: there is a box in the main window.
 
 想用打的也可以：主視窗裡有一個輸入框。
 
+**Too small?** `A−` / `A+` in the main window, or Ctrl+`+` / Ctrl+`-` /
+Ctrl+`0` anywhere in the program, scale the whole interface from 80% to
+220%. The setting is saved, so the next launch opens at the size you left
+it. Fonts are Tk named fonts, so a change applies to open windows
+immediately — except a lookup popup that is already up, which closes,
+because its scroll areas are sized when it is built.
+
+**字太小？** 主視窗的 `A−` / `A+`，或程式裡任何地方按 Ctrl+`+` / Ctrl+`-` /
+Ctrl+`0`，可以把整個介面放大縮小，範圍 80%–220%。這個設定會存起來，下次開啟
+就是你上次調好的大小。字型用的是 Tk 的具名字型，所以改了之後已經開著的視窗
+會立刻跟著變 —— 只有已經跳出來的查詢視窗會被關掉，因為它的捲動區高度是建立
+時就固定的。
+
 ---
 
 ## How the capture works, and what that means ／ 抓字是怎麼做到的，以及這代表什麼
@@ -169,6 +182,7 @@ default you can leave alone.
 | `max_words` | Longest selection still treated as a lookup. | 選到幾個詞以內還算要查的字。 |
 | `restore_clipboard` | Put the old clipboard back after capturing. | 抓完要不要把剪貼簿還原。 |
 | `listen_on_start` | Start listening immediately, or start paused. | 開啟時就開始監聽，還是先暫停。 |
+| `ui_scale` | Interface scale, 0.8–2.2. The `A−`/`A+` buttons and Ctrl+`+`/`-`/`0` write it. | 介面縮放，0.8–2.2。`A−`/`A+` 按鈕和 Ctrl+`+`/`-`/`0` 會改這個值。 |
 
 ---
 

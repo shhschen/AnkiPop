@@ -11,6 +11,7 @@ rule is broken.
 
 import threading
 import tkinter as tk
+import tkinter.font as tkfont
 from tkinter import messagebox
 
 from . import anki as ankimod
@@ -27,10 +28,48 @@ GOOD = "#8bd17c"
 BAD = "#ff9a8a"
 BORDER = "#2b3540"
 
-FONT = ("Microsoft JhengHei UI", 10)
-FONT_SM = ("Microsoft JhengHei UI", 9)
-FONT_WORD = ("Georgia", 19, "bold")
-FONT_PRON = ("Cambria", 11)
+# 字型用「具名字型」而不是 (family, size) 的 tuple：改名字型的大小，
+# 所有引用它的元件會立刻跟著變，不必把視窗拆掉重建。
+# tkfont.Font 需要先有 root，所以這些在 _init_fonts() 裡才真正建立。
+BASE_FONTS = {
+    "body": ("Microsoft JhengHei UI", 10, "normal"),
+    "small": ("Microsoft JhengHei UI", 9, "normal"),
+    "word": ("Georgia", 19, "bold"),
+    "pron": ("Cambria", 11, "normal"),
+    "dot": ("Segoe UI", 13, "normal"),
+}
+
+FONT = FONT_SM = FONT_WORD = FONT_PRON = FONT_DOT = None
+SCALE = 1.0
+MIN_SCALE, MAX_SCALE, SCALE_STEP = 0.8, 2.2, 0.1
+
+
+def px(n):
+    """把一個以「100% 時的像素」為單位的長度換算成目前縮放下的像素。"""
+    return max(1, int(round(n * SCALE)))
+
+
+def _init_fonts(root, scale):
+    """建立具名字型。只在開視窗時呼叫一次。"""
+    global FONT, FONT_SM, FONT_WORD, FONT_PRON, FONT_DOT, SCALE
+    SCALE = scale
+    made = {}
+    for key, (family, size, weight) in BASE_FONTS.items():
+        made[key] = tkfont.Font(root=root, name="ankipop." + key, exists=False,
+                                family=family, weight=weight,
+                                size=max(6, int(round(size * scale))))
+    FONT, FONT_SM = made["body"], made["small"]
+    FONT_WORD, FONT_PRON, FONT_DOT = made["word"], made["pron"], made["dot"]
+
+
+def set_scale(scale):
+    """改變縮放。字型是具名的，所以所有既有元件會立刻重繪。"""
+    global SCALE
+    SCALE = max(MIN_SCALE, min(MAX_SCALE, round(scale, 2)))
+    for key, (_family, size, _weight) in BASE_FONTS.items():
+        tkfont.nametofont("ankipop." + key).configure(
+            size=max(6, int(round(size * SCALE))))
+    return SCALE
 
 
 def _scroll_area(parent, height):
@@ -82,10 +121,10 @@ class Popup(tk.Toplevel):
         self.title(word)
         self.configure(bg=BG)
         self.attributes("-topmost", True)
-        w = int(app.settings.get("popup_width", 480))
-        h = int(app.settings.get("popup_height", 440))
+        w = px(int(app.settings.get("popup_width", 480)))
+        h = px(int(app.settings.get("popup_height", 480)))
         self.geometry("%dx%d+%d+%d" % ((w, h) + self._place(x, y, w, h)))
-        self.minsize(380, 260)
+        self.minsize(px(380), px(260))
 
         self.def_var = tk.StringVar()
         self.ex_var = tk.StringVar()
@@ -140,7 +179,7 @@ class Popup(tk.Toplevel):
 
         self.status = tk.Label(self, text="\u67e5\u8a62\u4e2d\u2026", bg=BG,
                                fg=FG_DIM, font=FONT_SM, anchor="w",
-                               wraplength=440, justify="left")
+                               wraplength=px(440), justify="left")
         self.status.pack(side="bottom", fill="x", padx=12, pady=(4, 2))
 
         self.body = tk.Frame(self, bg=BG)
@@ -177,7 +216,7 @@ class Popup(tk.Toplevel):
         self.pos_label.configure(text=entry.pos or "")
 
         _section(self.body, "\u91cb\u7fa9\uff08\u9078\u4e00\u500b\u653e\u5728\u5361\u7247\u4e0a\uff09")
-        box = _scroll_area(self.body, 132)
+        box = _scroll_area(self.body, px(132))
         for i, text in enumerate(entry.defs):
             plain = text.replace("<em>", "").replace("</em>", "")
             if i == 0:
@@ -186,12 +225,13 @@ class Popup(tk.Toplevel):
                            variable=self.def_var, bg=BG_SOFT, fg=FG,
                            selectcolor=BG_INPUT, activebackground=BG_SOFT,
                            activeforeground=ACCENT, font=FONT_SM,
-                           anchor="w", justify="left", wraplength=400,
+                           anchor="w", justify="left",
+                           wraplength=px(400),
                            bd=0, highlightthickness=0).pack(fill="x",
                                                             padx=6, pady=1)
 
         _section(self.body, "\u4f8b\u53e5\uff08\u53ef\u4ee5\u4e0d\u9078\uff09")
-        exbox = _scroll_area(self.body, 92)
+        exbox = _scroll_area(self.body, px(92))
         tk.Radiobutton(exbox, text="\uff08\u4e0d\u52a0\u4f8b\u53e5\uff09", value="",
                        variable=self.ex_var, bg=BG_SOFT, fg=FG_DIM,
                        selectcolor=BG_INPUT, activebackground=BG_SOFT,
@@ -204,7 +244,7 @@ class Popup(tk.Toplevel):
                            bg=BG_SOFT, fg=FG, selectcolor=BG_INPUT,
                            activebackground=BG_SOFT, activeforeground=ACCENT,
                            font=FONT_SM, anchor="w", justify="left",
-                           wraplength=400, bd=0,
+                           wraplength=px(400), bd=0,
                            highlightthickness=0).pack(fill="x", padx=6, pady=1)
 
         custom = tk.Frame(self.body, bg=BG)
@@ -333,7 +373,7 @@ class SettingsWindow(tk.Toplevel):
                             "\u514d\u8cbb\u7533\u8acb\uff0c\u7533\u8acb\u5b8c\u8cbc"
                             "\u9032\u4f86\u5c31\u884c\u3002",
                  bg=BG, fg=FG_DIM, font=FONT_SM, justify="left",
-                 wraplength=380).pack(anchor="w", padx=14, pady=(12, 6))
+                 wraplength=px(380)).pack(anchor="w", padx=14, pady=(12, 6))
 
         for key, label, width in self.FIELDS:
             row = tk.Frame(self, bg=BG)
@@ -415,10 +455,12 @@ class App(object):
         self.added = 0
 
         self.root = tk.Tk()
+        # 字型要在 root 之後、任何元件之前建立
+        _init_fonts(self.root, float(self.settings.get("ui_scale", 1.0)))
         self.root.title("AnkiPop")
         self.root.configure(bg=BG)
-        self.root.geometry("360x216")
-        self.root.minsize(330, 200)
+        self.root.geometry("%dx%d" % (px(360), px(216)))
+        self.root.minsize(px(330), px(200))
         self.root.attributes("-topmost",
                              bool(self.settings.get("always_on_top", True)))
         self.root.protocol("WM_DELETE_WINDOW", self.quit)
@@ -438,7 +480,7 @@ class App(object):
         head = tk.Frame(self.root, bg=BG)
         head.pack(fill="x", padx=14, pady=(12, 4))
         self.dot = tk.Label(head, text="\u25cf", bg=BG, fg=FG_DIM,
-                            font=("Segoe UI", 13))
+                            font=FONT_DOT)
         self.dot.pack(side="left")
         self.state_label = tk.Label(head, text="\u555f\u52d5\u4e2d\u2026", bg=BG,
                                     fg=FG, font=FONT)
@@ -470,8 +512,8 @@ class App(object):
         self.hint = tk.Label(
             self.root,
             text="\u5728\u4efb\u4f55\u8996\u7a97\u96d9\u64ca\u4e00\u500b\u5b57\u5c31\u6703\u67e5",
-            bg=BG, fg=FG_DIM, font=FONT_SM, anchor="w", wraplength=330,
-            justify="left")
+            bg=BG, fg=FG_DIM, font=FONT_SM, anchor="w",
+            wraplength=px(330), justify="left")
         self.hint.pack(fill="x", padx=14, pady=(8, 0))
 
         foot = tk.Frame(self.root, bg=BG)
@@ -482,6 +524,25 @@ class App(object):
         tk.Button(foot, text="\u96e2\u958b", font=FONT_SM, width=6, bg=BG_SOFT,
                   fg=FG_DIM, bd=0, activebackground=BORDER,
                   command=self.quit).pack(side="right")
+
+        # 縮放：A- / 百分比 / A+
+        zoom = tk.Frame(foot, bg=BG)
+        zoom.pack(side="left", padx=(10, 0))
+        tk.Button(zoom, text="A\u2212", font=FONT_SM, width=2, bg=BG_SOFT,
+                  fg=FG, bd=0, activebackground=BORDER,
+                  command=lambda: self.zoom(-SCALE_STEP)).pack(side="left")
+        self.zoom_label = tk.Label(zoom, text="", bg=BG, fg=FG_DIM,
+                                   font=FONT_SM, width=5)
+        self.zoom_label.pack(side="left")
+        tk.Button(zoom, text="A+", font=FONT_SM, width=2, bg=BG_SOFT,
+                  fg=FG, bd=0, activebackground=BORDER,
+                  command=lambda: self.zoom(SCALE_STEP)).pack(side="left")
+
+        for seq in ("<Control-plus>", "<Control-equal>", "<Control-KP_Add>"):
+            self.root.bind_all(seq, lambda e: self.zoom(SCALE_STEP))
+        for seq in ("<Control-minus>", "<Control-KP_Subtract>"):
+            self.root.bind_all(seq, lambda e: self.zoom(-SCALE_STEP))
+        self.root.bind_all("<Control-0>", lambda e: self.zoom(reset=True))
 
     # -- startup -------------------------------------------------------------
     def _startup(self):
@@ -532,6 +593,7 @@ class App(object):
             text="\u66ab\u505c" if listening else "\u958b\u59cb")
         self.deck_label.configure(
             text="\u724c\u7d44\uff1a%s" % self.settings.get("deck", ""))
+        self.zoom_label.configure(text="%d%%" % round(SCALE * 100))
         key = (self.settings.get("mw_api_key") or "").strip()
         self.count_label.configure(
             text="\u672c\u6b21\u52a0\u5165 %d \u5f35%s"
@@ -542,6 +604,31 @@ class App(object):
     def toggle(self):
         self.catcher.enabled = not self.catcher.enabled
         self._refresh()
+
+    def zoom(self, delta=0.0, reset=False):
+        """\u653e\u5927\uff0f\u7e2e\u5c0f\u6574\u500b\u4ecb\u9762\u3002
+
+        \u5b57\u578b\u662f\u5177\u540d\u7684\uff0c\u6240\u4ee5\u6539\u4e00\u6b21\u5c3a\u5bf8\u6240\u6709\u5143\u4ef6\u7acb\u523b\u8ddf\u8457\u8b8a\uff1b
+        \u8996\u7a97\u672c\u8eab\u7684\u5c3a\u5bf8\u548c\u5e7e\u500b wraplength \u8981\u81ea\u5df1\u91cd\u7b97\u3002
+        \u958b\u8457\u7684\u67e5\u8a62\u8996\u7a97\u76f4\u63a5\u95dc\u6389 \u2014\u2014 \u5b83\u88e1\u9762\u7684\u6372\u52d5\u5340\u9ad8\u5ea6\u662f\u5efa\u7acb\u6642
+        \u5c31\u56fa\u5b9a\u7684\uff0c\u53ea\u63db\u5b57\u578b\u6703\u8b8a\u6210\u534a\u8abf\u597d\u7684\u6a23\u5b50\uff1b\u4e0b\u4e00\u6b21\u67e5\u8a62\u5c31\u662f\u65b0\u5c3a\u5bf8\u3002
+        """
+        before = SCALE
+        after = set_scale(1.0 if reset else SCALE + delta)
+        if after == before:
+            return "break"
+        self.settings["ui_scale"] = after
+        self.root.geometry("%dx%d" % (px(360), px(216)))
+        self.root.minsize(px(330), px(200))
+        self.hint.configure(wraplength=px(330))
+        if self.popup is not None:
+            self.popup.close()
+        self._refresh()
+        try:
+            config.save(self.settings)
+        except OSError:
+            pass            # \u5132\u5b58\u4e0d\u6210\u4e0d\u8a72\u640d\u5230\u756b\u9762
+        return "break"
 
     def _word_from_hook(self, word, x, y):
         self.root.after(0, lambda: self.lookup(word, x, y))
