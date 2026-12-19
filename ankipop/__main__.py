@@ -33,7 +33,7 @@ def _console(words, check_anki):
     for word in words:
         print("\n" + "=" * 62)
         try:
-            entry = mw.lookup(word, settings)
+            entries = mw.lookup(word, settings)
         except mw.NotFound as exc:
             failures += 1
             print("%s -- not found%s" % (
@@ -44,13 +44,16 @@ def _console(words, check_anki):
             failures += 1
             print("%s -- %s: %s" % (word, type(exc).__name__, exc))
             continue
-        print("%s   %s   [%s]  via %s"
-              % (entry.word, entry.pron, entry.pos, entry.source))
-        print("audio: %s" % (entry.audio_url or "none"))
-        for i, text in enumerate(entry.defs, 1):
-            print("  %d. %s" % (i, text))
-        for sentence in entry.examples:
-            print("   - %s" % sentence)
+        for n, entry in enumerate(entries):
+            if n:
+                print("-" * 40)
+            print("%s   %s   [%s]  via %s"
+                  % (entry.word, entry.pron, entry.pos, entry.source))
+            print("audio: %s" % (entry.audio_url or "none"))
+            for i, text in enumerate(entry.defs, 1):
+                print("  %d. %s" % (i, text))
+            for sentence in entry.examples:
+                print("   - %s" % sentence)
     return 1 if failures else 0
 
 

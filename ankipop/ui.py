@@ -102,6 +102,16 @@ def _scroll_area(parent, height):
     return inner
 
 
+def _pos_label(entries, index):
+    """按鈕上的字。同一個詞性出現不只一次時（M-W 偶爾有兩個名詞條目）
+    加上編號，不然兩顆按鈕長得一模一樣。"""
+    pos = entries[index].pos or "\u2014"
+    same = [i for i, e in enumerate(entries) if (e.pos or "\u2014") == pos]
+    if len(same) > 1:
+        return "%s %d" % (pos, same.index(index) + 1)
+    return pos
+
+
 def _section(parent, text):
     tk.Label(parent, text=text, bg=BG, fg=FG_DIM, font=FONT_SM,
              anchor="w").pack(fill="x", padx=12, pady=(8, 0))
@@ -115,6 +125,8 @@ class Popup(tk.Toplevel):
         self.app = app
         self.word = word
         self.entry = None
+        self.entries = []
+        self.pos_buttons = []
         self._audio_bytes = None
         self._busy = False
 
@@ -171,6 +183,11 @@ class Popup(tk.Toplevel):
                                   font=FONT_SM, anchor="w")
         self.pos_label.pack(fill="x", padx=12, pady=(0, 2))
 
+        # 一個字有好幾個詞性時（sail 既是名詞也是動詞）在這裡選。
+        # 只有一個詞性就整列不出現，版面和以前一樣。
+        self.pos_bar = tk.Frame(self, bg=BG)
+        self.pos_bar.pack(fill="x", padx=12, pady=(0, 2))
+
         # Pack the footer and the status line against the bottom *before*
         # the body. Tk gives space in packing order, so with the body first
         # a long definition list pushes the buttons off the window entirely.
@@ -208,12 +225,46 @@ class Popup(tk.Toplevel):
         else:
             self.set_status(str(exc), BAD)
 
-    def show_entry(self, entry):
+    def show_entries(self, entries):
+        """M-W gives one entry per part of speech; show them all."""
+        self.entries = entries
+        self.word_label.configure(text=entries[0].word)
+
+        for button in self.pos_buttons:
+            button.destroy()
+        self.pos_buttons = []
+        if len(entries) > 1:
+            for i, entry in enumerate(entries):
+                button = tk.Button(
+                    self.pos_bar, text=_pos_label(entries, i), font=FONT_SM,
+                    bd=0, padx=10, pady=1, highlightthickness=0,
+                    command=lambda i=i: self._render(i))
+                button.pack(side="left", padx=(0, 4))
+                self.pos_buttons.append(button)
+        self._render(0)
+
+    def _render(self, index):
+        entry = self.entries[index]
         self.entry = entry
-        self.word_label.configure(text=entry.word)
         self.pron_label.configure(
             text=("\\ %s \\" % entry.pron) if entry.pron else "")
-        self.pos_label.configure(text=entry.pos or "")
+        # 有選擇列的時候詞性已經寫在按鈕上了，不必再重複一次
+        self.pos_label.configure(
+            text="" if self.pos_buttons else (entry.pos or ""))
+        for i, button in enumerate(self.pos_buttons):
+            chosen = i == index
+            button.configure(bg=ACCENT if chosen else BG_SOFT,
+                             fg="#1a1a1a" if chosen else FG_DIM,
+                             activebackground=ACCENT if chosen else BORDER,
+                             activeforeground="#1a1a1a" if chosen else FG)
+
+        # 換詞性就整段重建，選到一半的釋義和例句也跟著清掉 ——
+        # 它們屬於上一個詞性，留著只會讓人加錯卡。
+        for child in self.body.winfo_children():
+            child.destroy()
+        self.def_var.set("")
+        self.ex_var.set("")
+        self.custom_var.set("")
 
         _section(self.body, "\u91cb\u7fa9\uff08\u9078\u4e00\u500b\u653e\u5728\u5361\u7247\u4e0a\uff09")
         box = _scroll_area(self.body, px(132))
@@ -260,6 +311,8 @@ class Popup(tk.Toplevel):
                   else "\u7db2\u9801\uff08\u6c92\u8a2d API key\uff09")
         self.set_status("\u4f86\u6e90\uff1aMerriam-Webster %s" % source)
 
+        self._audio_bytes = None
+        self.play_btn.configure(state="disabled")
         if entry.audio_url and self.app.settings.get("download_audio", True):
             self.play_btn.configure(state="normal")
             threading.Thread(target=self._prefetch_audio, daemon=True).start()
@@ -656,11 +709,11 @@ class App(object):
 
     def _lookup_worker(self, word, popup):
         try:
-            entry = mw.lookup(word, self.settings)
+            entries = mw.lookup(word, self.settings)
         except Exception as exc:
             self.root.after(0, lambda e=exc: popup.show_error(e))
             return
-        self.root.after(0, lambda: popup.show_entry(entry))
+        self.root.after(0, lambda: popup.show_entries(entries))
 
     def note_added(self, word):
         self.added += 1
