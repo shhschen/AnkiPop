@@ -98,8 +98,16 @@ Four things, all in the JS at the bottom of `Back.html`:
 2. Forwards clicks from the pretty audio button to the `[sound:]` link Anki
    generates, which stays hidden.
    把漂亮的播放鍵的點擊，轉發給 Anki 產生的 `[sound:]` 連結，那個連結保持隱藏。
-3. Moves the sentence's audio button next to the sentence.
-   把例句的播放鍵搬到例句旁邊。
+3. Moves the sentence's audio button next to the sentence — Anki's own
+   button, shown as it is, to the right of the sentence and centred on it.
+   Unlike the headword's, it is not re-skinned and no click is forwarded:
+   the native button already works on the desktop, AnkiMobile and
+   AnkiDroid. A card with no `Context Audio` leaves the slot empty, and
+   `.lookup-context-audio:empty` hides it.
+   把例句的播放鍵搬到例句旁邊——用 Anki 原生的那一顆，直接顯示，
+   放在例句右側、垂直置中。不像單字那顆會重新包裝再轉發點擊，
+   因為原生按鈕在桌面版、AnkiMobile、AnkiDroid 上本來就能用。
+   沒有 `Context Audio` 的卡，槽會是空的，`.lookup-context-audio:empty` 負責藏起來。
 4. Finds the headword inside the example sentence and wraps it in
    `.context-target` so it can be coloured. It reads the `Word` field
    rather than trusting markup in `Context`, matches with its own word
