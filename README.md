@@ -24,12 +24,14 @@ Windows 自己的 DLL。
 Leave the little window open while you read. When a word stops you,
 double-click it — in a browser, a PDF, an editor, anywhere. A popup appears
 next to the cursor with the pronunciation, the part of speech, the senses and
-example sentences. Pick a sense, optionally pick a sentence, press Enter. The
-card is in Anki, pronunciation audio and all.
+example sentences. Tick the senses you want -- more than one is fine, they
+become a numbered list on the card -- and up to two sentences, then press
+Enter. The card is in Anki, pronunciation audio and all.
 
 讀東西的時候把那個小視窗開著。碰到卡住你的字就雙擊它 —— 瀏覽器、PDF、編輯器，
-哪裡都行。游標旁邊會跳出一個視窗，裡面有發音、詞性、各個義項和例句。選一個義項，
-要的話再選一個例句，按 Enter。卡片就進 Anki 了，連發音音檔一起。
+哪裡都行。游標旁邊會跳出一個視窗，裡面有發音、詞性、各個義項和例句。釋義可以
+複選（會變成卡片上的編號清單），例句最多勾兩句，按 Enter。卡片就進 Anki 了，
+連發音音檔一起。
 
 If you would rather type: there is a box in the main window.
 
@@ -155,8 +157,15 @@ The note type is expected to have these fields:
 筆記類型要有這幾個欄位：
 
 ```
-Key  Word  Context  FrontContext  Back  BackDefOnly  Reverse  VocabAudio  Context Audio
+Key  Word  Context  Context2  FrontContext  Back  BackDefOnly  Reverse
+VocabAudio  Context Audio  Context Audio 2
 ```
+
+A card carries two example sentences, one per `Context` field, each with its
+own play button fed by the matching audio field.
+
+一張卡放兩個例句，各佔一個 `Context` 欄位，各自有一顆播放鍵，聲音來自對應的
+音檔欄位。
 
 That is the layout used by the companion Word-of-the-Day importer, so cards
 caught by hand and cards that arrive from the daily feed look identical. Point

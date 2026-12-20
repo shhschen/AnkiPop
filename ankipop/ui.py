@@ -39,6 +39,10 @@ BASE_FONTS = {
     "dot": ("Segoe UI", 13, "normal"),
 }
 
+# 卡片有兩個例句欄位（Context / Context2），各有自己的播放鍵，
+# 所以勾選到此為止。規則本身寫在 anki.py，兩個前端共用一份。
+MAX_CONTEXTS = ankimod.MAX_CONTEXTS
+
 FONT = FONT_SM = FONT_WORD = FONT_PRON = FONT_DOT = None
 SCALE = 1.0
 MIN_SCALE, MAX_SCALE, SCALE_STEP = 0.8, 2.2, 0.1
@@ -138,8 +142,11 @@ class Popup(tk.Toplevel):
         self.geometry("%dx%d+%d+%d" % ((w, h) + self._place(x, y, w, h)))
         self.minsize(px(380), px(260))
 
-        self.def_var = tk.StringVar()
-        self.ex_var = tk.StringVar()
+        # 釋義和例句都可以複選，所以存的是「每個選項一個 BooleanVar」，
+        # 不是一個共用的 StringVar。順序照 M-W 給的順序，勾了幾個就
+        # 照那個順序進卡片。
+        self.def_picks = []      # [(BooleanVar, text), ...]
+        self.ex_picks = []
         self.custom_var = tk.StringVar()
 
         self._build()
@@ -262,18 +269,17 @@ class Popup(tk.Toplevel):
         # 它們屬於上一個詞性，留著只會讓人加錯卡。
         for child in self.body.winfo_children():
             child.destroy()
-        self.def_var.set("")
-        self.ex_var.set("")
+        self.def_picks = []
+        self.ex_picks = []
         self.custom_var.set("")
 
-        _section(self.body, "\u91cb\u7fa9\uff08\u9078\u4e00\u500b\u653e\u5728\u5361\u7247\u4e0a\uff09")
+        _section(self.body, "\u91cb\u7fa9\uff08\u53ef\u8907\u9078\uff09")
         box = _scroll_area(self.body, px(132))
         for i, text in enumerate(entry.defs):
             plain = text.replace("<em>", "").replace("</em>", "")
-            if i == 0:
-                self.def_var.set(plain)
-            tk.Radiobutton(box, text=plain, value=plain,
-                           variable=self.def_var, bg=BG_SOFT, fg=FG,
+            var = tk.BooleanVar(value=(i == 0))
+            self.def_picks.append((var, plain))
+            tk.Checkbutton(box, text=plain, variable=var, bg=BG_SOFT, fg=FG,
                            selectcolor=BG_INPUT, activebackground=BG_SOFT,
                            activeforeground=ACCENT, font=FONT_SM,
                            anchor="w", justify="left",
@@ -281,17 +287,15 @@ class Popup(tk.Toplevel):
                            bd=0, highlightthickness=0).pack(fill="x",
                                                             padx=6, pady=1)
 
-        _section(self.body, "\u4f8b\u53e5\uff08\u53ef\u4ee5\u4e0d\u9078\uff09")
+        _section(self.body,
+                 "\u4f8b\u53e5\uff08\u53ef\u8907\u9078\uff0c\u6700\u591a"
+                 "\u5169\u53e5\uff09")
         exbox = _scroll_area(self.body, px(92))
-        tk.Radiobutton(exbox, text="\uff08\u4e0d\u52a0\u4f8b\u53e5\uff09", value="",
-                       variable=self.ex_var, bg=BG_SOFT, fg=FG_DIM,
-                       selectcolor=BG_INPUT, activebackground=BG_SOFT,
-                       activeforeground=ACCENT, font=FONT_SM, anchor="w",
-                       bd=0, highlightthickness=0).pack(fill="x", padx=6)
         for i, text in enumerate(entry.examples):
-            if i == 0:
-                self.ex_var.set(text)
-            tk.Radiobutton(exbox, text=text, value=text, variable=self.ex_var,
+            var = tk.BooleanVar(value=(i < MAX_CONTEXTS))
+            self.ex_picks.append((var, text))
+            tk.Checkbutton(exbox, text=text, variable=var,
+                           command=lambda v=var: self._cap_examples(v),
                            bg=BG_SOFT, fg=FG, selectcolor=BG_INPUT,
                            activebackground=BG_SOFT, activeforeground=ACCENT,
                            font=FONT_SM, anchor="w", justify="left",
@@ -300,8 +304,10 @@ class Popup(tk.Toplevel):
 
         custom = tk.Frame(self.body, bg=BG)
         custom.pack(fill="x", padx=12, pady=(2, 0))
-        tk.Label(custom, text="\u6216\u81ea\u5df1\u8f38\u5165\uff1a", bg=BG,
-                 fg=FG_DIM, font=FONT_SM).pack(side="left")
+        tk.Label(custom,
+                 text="\u6216\u81ea\u5df1\u8f38\u5165\uff08\u6703\u6392\u5728"
+                      "\u7b2c\u4e00\u53e5\uff09\uff1a",
+                 bg=BG, fg=FG_DIM, font=FONT_SM).pack(side="left")
         tk.Entry(custom, textvariable=self.custom_var, bg=BG_INPUT, fg=FG,
                  insertbackground=FG, font=FONT_SM, relief="flat"
                  ).pack(side="left", fill="x", expand=True, padx=(6, 0))
@@ -316,6 +322,29 @@ class Popup(tk.Toplevel):
         if entry.audio_url and self.app.settings.get("download_audio", True):
             self.play_btn.configure(state="normal")
             threading.Thread(target=self._prefetch_audio, daemon=True).start()
+
+    # -- picks ---------------------------------------------------------------
+    def _cap_examples(self, just_ticked):
+        """Keep at most MAX_CONTEXTS sentences ticked.
+
+        Refusing the third tick rather than silently dropping it later
+        means what the window shows is what the card gets.
+        """
+        ticked = [var for var, _text in self.ex_picks if var.get()]
+        if len(ticked) <= MAX_CONTEXTS:
+            return
+        just_ticked.set(False)
+        self.set_status("\u4f8b\u53e5\u6700\u591a\u5169\u53e5\uff0c"
+                        "\u8981\u63db\u8acb\u5148\u53d6\u6d88\u4e00\u53e5\u3002",
+                        ACCENT)
+
+    def chosen(self):
+        """(definitions, sentences) as the card will carry them."""
+        return ankimod.choose(
+            [text for var, text in self.def_picks if var.get()],
+            [text for var, text in self.ex_picks if var.get()],
+            self.custom_var.get(),
+            self.def_picks[0][1] if self.def_picks else "")
 
     # -- audio ---------------------------------------------------------------
     def _prefetch_audio(self):
@@ -341,12 +370,11 @@ class Popup(tk.Toplevel):
         self._busy = True
         self.add_btn.configure(state="disabled")
         self.set_status("\u52a0\u5165\u4e2d\u2026")
-        context = (self.custom_var.get().strip() or self.ex_var.get()).strip()
-        definition = self.def_var.get().strip()
-        threading.Thread(target=self._add_worker, args=(definition, context),
-                         daemon=True).start()
+        definitions, sentences = self.chosen()
+        threading.Thread(target=self._add_worker,
+                         args=(definitions, sentences), daemon=True).start()
 
-    def _add_worker(self, definition, context):
+    def _add_worker(self, definitions, sentences):
         try:
             client = ankimod.Anki(self.app.settings)
             if client.find_existing(self.entry.word):
@@ -368,8 +396,8 @@ class Popup(tk.Toplevel):
 
             fields = ankimod.build_fields(
                 word=self.entry.word,
-                definition=definition,
-                context=context,
+                definition=definitions,
+                context=sentences,
                 pron=self.entry.pron,
                 pos=self.entry.pos,
                 link=self.entry.link,
