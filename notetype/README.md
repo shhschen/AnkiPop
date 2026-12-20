@@ -95,19 +95,28 @@ Four things, all in the JS at the bottom of `Back.html`:
    whether the field is empty.
    把 `Context` 搬進卡片內部、接在釋義後面。它在樣板裡是放在卡片外的，這樣版面
    不會因為欄位空不空而不同。
-2. Forwards clicks from the pretty audio button to the `[sound:]` link Anki
-   generates, which stays hidden.
-   把漂亮的播放鍵的點擊，轉發給 Anki 產生的 `[sound:]` 連結，那個連結保持隱藏。
-3. Moves the sentence's audio button next to the sentence — Anki's own
-   button, shown as it is, to the right of the sentence and centred on it.
-   Unlike the headword's, it is not re-skinned and no click is forwarded:
-   the native button already works on the desktop, AnkiMobile and
-   AnkiDroid. A card with no `Context Audio` leaves the slot empty, and
-   `.lookup-context-audio:empty` hides it.
-   把例句的播放鍵搬到例句旁邊——用 Anki 原生的那一顆，直接顯示，
-   放在例句右側、垂直置中。不像單字那顆會重新包裝再轉發點擊，
-   因為原生按鈕在桌面版、AnkiMobile、AnkiDroid 上本來就能用。
-   沒有 `Context Audio` 的卡，槽會是空的，`.lookup-context-audio:empty` 負責藏起來。
+2. Moves both play buttons where they belong: the headword's next to the
+   respelling, the sentence's to the right of the sentence and centred on
+   it, the position `eggrolls-JLPT10k-v3.5` gives `.SentAudio`. Both are
+   Anki's own `.replay-button`, shown as they are and styled by one block
+   of CSS, so the two look and behave alike. Neither is re-skinned and no
+   click is forwarded: the native button already works on the desktop,
+   AnkiMobile and AnkiDroid. A field with no audio leaves its slot empty
+   and `:empty` hides it.
+   把兩顆播放鍵搬到該在的位置：單字的放在音標旁邊，例句的放在例句右側、
+   垂直置中（`eggrolls-JLPT10k-v3.5` 給 `.SentAudio` 的位置）。兩顆都是
+   Anki 原生的 `.replay-button`，直接顯示，共用同一段 CSS，所以長得一樣、
+   行為也一樣。都不再重新包裝、也不轉發點擊，因為原生按鈕在桌面版、
+   AnkiMobile、AnkiDroid 上本來就能用。欄位沒有音檔時槽是空的，`:empty`
+   負責藏起來。
+3. Supplies the headword's slot when a card lacks it. Notes written by
+   AnkiPop carry an empty `.audio-button-anki` span after the respelling;
+   cards imported from elsewhere may not, and those get one built —
+   appended to the respelling row, or in a new row under the headword
+   when there is no respelling at all.
+   卡片沒有插槽時自己補一個。AnkiPop 寫的卡在音標後面就帶著一個空的
+   `.audio-button-anki`；從別處匯入的卡未必有，那些由 JS 補上 ——
+   有音標就掛在音標那一行，連音標都沒有的就在標題下面補一行。
 4. Finds the headword inside the example sentence and wraps it in
    `.context-target` so it can be coloured. It reads the `Word` field
    rather than trusting markup in `Context`, matches with its own word
