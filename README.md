@@ -12,7 +12,7 @@ bindings to Windows' own DLLs.
 Windows 自己的 DLL。
 
 <p align="center">
-  <img src="docs/lookup.png" alt="The lookup window, showing Merriam-Webster's entry for 'sequin' with a definition to pick and an Add to Anki button" width="560">
+  <img src="docs/lookup.png" alt="The lookup window, showing Merriam-Webster's entry for 'conspicuous': three definitions with the first ticked, and example sentences with two of them ticked" width="560">
   <br>
   <img src="docs/window.png" alt="The small control window: listening, deck, cards added, a manual lookup box and a zoom control" width="420">
 </p>
